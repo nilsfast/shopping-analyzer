@@ -19,9 +19,6 @@ from bs4 import BeautifulSoup
 import browser_cookie3
 
 
-
-
-
 # Configuration
 class LidlConfig:
     """Configuration constants for Lidl API integration."""
@@ -56,11 +53,25 @@ def setup_and_test_session() -> Optional[requests.Session]:
     Returns:
         requests.Session: Authenticated session if successful, None otherwise
     """
-    # Let user select browser
-    browser = select_browser()
 
-    # Extract cookies from selected browser
-    session = extract_browser_cookies(browser)
+    mode = select_mode()
+
+    session = None
+
+    if mode == "file":
+        print(
+            "\nDatei-Modus ausgewählt. Bitte implementiere die Logik zum Laden der Cookies aus einer Datei."
+        )
+
+        session = session_from_file("cookies.txt")
+    else:
+        print("\nBrowser-Modus ausgewählt.")
+        # Let user select browser
+        browser = select_browser()
+
+        # Extract cookies from selected browser
+        session = extract_browser_cookies(browser)
+
     if not session:
         return None
 
@@ -69,6 +80,75 @@ def setup_and_test_session() -> Optional[requests.Session]:
         return None
 
     return session
+
+
+def session_from_file(file_path: str) -> Optional[requests.Session]:
+    """
+    Load cookies from a file and create a requests.Session.
+
+    Args:
+        file_path: Path to the cookie file
+    Returns:
+        requests.Session: Session with loaded cookies
+    """
+
+    # File format: Netscape cookies.txt format
+
+    print(f"Lade Cookies aus Datei: {file_path}")
+    try:
+        with open(file_path, "r", encoding="utf-8") as file:
+            lines = file.readlines()
+
+        session = requests.Session()
+
+        for line in lines:
+            if line.startswith("#") or not line.strip():
+                continue  # Skip comments and empty lines
+
+            parts = line.strip().split("\t")
+            if len(parts) != 7:
+                continue  # Invalid line format
+
+            domain, flag, path, secure, expiration, name, value = parts
+
+            cookie = requests.cookies.create_cookie(
+                domain=domain,
+                name=name,
+                value=value,
+                path=path,
+                secure=(secure.lower() == "true"),
+            )
+            session.cookies.set_cookie(cookie)
+
+            print(domain, name, value, path, secure)
+
+        print(f"Erfolgreich {len(session.cookies)} Cookies aus Datei geladen")
+        return session
+    except Exception as e:
+        print(f"Fehler beim Laden der Cookies aus Datei: {e}")
+        return None
+
+
+def select_mode() -> str:
+    print("\n=== Modus-Auswahl ===")
+    print("Welchen Modus möchtst du ausführen?")
+    print("1. Cookies aus Browser extrahieren (empfohlen)")
+    print("2. Cookies aus Datei 'cookies laden (fortgeschritten)")
+
+    while True:
+        try:
+            choice = input("\nWähle einen Modus (1-2): ").strip()
+
+            if choice == "1":
+                return "browser"
+            elif choice == "2":
+                return "file"
+            else:
+                print("Ungültige Eingabe. Bitte wähle 1 oder 2.")
+
+        except KeyboardInterrupt:
+            print("\n\nModus-Auswahl abgebrochen.")
+            sys.exit(0)
 
 
 def extract_browser_cookies(browser="firefox"):
@@ -97,6 +177,7 @@ def extract_browser_cookies(browser="firefox"):
         session = requests.Session()
 
         for cookie in cookies:
+            print()
             session.cookies.set_cookie(
                 requests.cookies.create_cookie(
                     domain=cookie.domain,
@@ -118,6 +199,7 @@ def extract_browser_cookies(browser="firefox"):
         print("Bitte stelle sicher, dass:")
         print(f"1. {browser_name} läuft und du bei Lidl angemeldet bist")
         print("2. Die Lidl-Website (www.lidl.de) in {browser_name} geöffnet ist")
+
 
 def select_browser():
     """
@@ -159,12 +241,25 @@ def test_api_connection(session: requests.Session) -> bool:
     """
     print("Teste API-Verbindung...")
 
+    # print the cookies for testing
+    print("Cookies in der Sitzung:")
+    for cookie in session.cookies:
+        print(f"  {cookie.name}: {cookie.value}")
+
     try:
         # Test the tickets API endpoint
         response = session.get(
             f"{LidlConfig.TICKETS_API_URL}?country={LidlConfig.DEFAULT_COUNTRY}&page=1",
             timeout=LidlConfig.DEFAULT_TIMEOUT,
         )
+
+        print(f"API-Antwortstatuscode: {response.status_code}")
+        # print complete response
+        print(f"API-Antwortinhalt: {response.text}")
+
+        # print url
+        print(f"API-Anfrage-URL: {response.url}")
+
         response.raise_for_status()
 
         data = response.json()

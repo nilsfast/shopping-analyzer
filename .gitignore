@@ -1,2 +1,6 @@
 venv/
 lidl_receipts.json
+cookies.txt
+env/*
+env
+env/
