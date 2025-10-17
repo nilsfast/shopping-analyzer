@@ -133,7 +133,9 @@ def select_mode() -> str:
     print("\n=== Modus-Auswahl ===")
     print("Welchen Modus möchtst du ausführen?")
     print("1. Cookies aus Browser extrahieren (empfohlen)")
-    print("2. Cookies aus Datei 'cookies laden (fortgeschritten)")
+    print(
+        "2. Cookies aus Datei 'cookies.txt' (Netscape format) laden (fortgeschritten)"
+    )
 
     while True:
         try:
