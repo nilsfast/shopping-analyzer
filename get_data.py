@@ -15,6 +15,7 @@ import sys
 from datetime import datetime
 from typing import Optional, Dict, List, Any
 import requests
+from requests.cookies import create_cookie
 from bs4 import BeautifulSoup
 import browser_cookie3
 
@@ -111,13 +112,14 @@ def session_from_file(file_path: str) -> Optional[requests.Session]:
 
             domain, flag, path, secure, expiration, name, value = parts
 
-            cookie = requests.cookies.create_cookie(
+            cookie = create_cookie(
                 domain=domain,
                 name=name,
                 value=value,
                 path=path,
                 secure=(secure.lower() == "true"),
             )
+
             session.cookies.set_cookie(cookie)
 
             print(domain, name, value, path, secure)
@@ -181,7 +183,7 @@ def extract_browser_cookies(browser="firefox"):
         for cookie in cookies:
             print()
             session.cookies.set_cookie(
-                requests.cookies.create_cookie(
+                create_cookie(
                     domain=cookie.domain,
                     name=cookie.name,
                     value=cookie.value,
